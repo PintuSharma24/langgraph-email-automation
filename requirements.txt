@@ -3,6 +3,7 @@ langchain_community
 langgraph 
 langchain-groq 
 langchain_google_genai
+langchain-ollama
 langchain_chroma
 chromadb
 google-api-python-client

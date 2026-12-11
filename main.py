@@ -5,8 +5,8 @@ from dotenv import load_dotenv
 # Load all env variables
 load_dotenv()
 
-# config 
-config = {'recursion_limit': 100}
+# config
+config = {"recursion_limit": 150}
 
 workflow = Workflow()
 app = workflow.app
@@ -36,5 +36,3 @@ print(Fore.GREEN + "Starting workflow..." + Style.RESET_ALL)
 for output in app.stream(initial_state, config):
     for key, value in output.items():
         print(Fore.CYAN + f"Finished running: {key}:" + Style.RESET_ALL)
-
-

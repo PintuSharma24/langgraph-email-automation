@@ -1,6 +1,7 @@
+import os
 from langchain_community.document_loaders import TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
+from langchain_ollama import ChatOllama, OllamaEmbeddings
 from langchain_chroma import Chroma
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnablePassthrough
@@ -22,15 +23,22 @@ Question: {question}
 Context: {context}
 """
 
+ollama_base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+ollama_chat_model = os.getenv("OLLAMA_MODEL", "llama3.2:latest")
+ollama_embed_model = os.getenv("OLLAMA_EMBEDDING_MODEL", "nomic-embed-text:latest")
+
 print("Loading & Chunking Docs...")
-loader = TextLoader("./data/agency.txt")
+loader = TextLoader("./data/agency.txt", encoding="utf-8")
 docs = loader.load()
 
 doc_splitter = RecursiveCharacterTextSplitter(chunk_size=300, chunk_overlap=50)
 doc_chunks = doc_splitter.split_documents(docs)
 
-print("Creating vector embeddings...")
-embeddings = GoogleGenerativeAIEmbeddings(model="models/text-embedding-004")
+print(f"Creating vector embeddings using {ollama_embed_model}...")
+embeddings = OllamaEmbeddings(
+    model=ollama_embed_model,
+    base_url=ollama_base_url,
+)
 
 vectorstore = Chroma.from_documents(doc_chunks, embeddings, persist_directory="db")
 
@@ -38,9 +46,13 @@ vectorstore = Chroma.from_documents(doc_chunks, embeddings, persist_directory="d
 vectorstore_retriever = vectorstore.as_retriever(search_kwargs={"k": 3})
 
 # Test RAG chain
-print("Test RAG chain...")
+print(f"Test RAG chain using {ollama_chat_model}...")
 prompt = ChatPromptTemplate.from_template(RAG_SEARCH_PROMPT_TEMPLATE)
-llm = ChatGoogleGenerativeAI(model="gemini-1.5-flash", temperature=0.1)
+llm = ChatOllama(
+    model=ollama_chat_model,
+    base_url=ollama_base_url,
+    temperature=0.1,
+)
 
 rag_chain = (
     {"context": vectorstore_retriever, "question": RunnablePassthrough()}
@@ -53,4 +65,3 @@ query = "What are your pricing options?"
 result = rag_chain.invoke(query)
 print(f"Question: {query}")
 print(f"Answer: {result}")
-
